@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>BATTLE ROYALE FPS</title>
+  <link rel="stylesheet" href="css/hud.css"/>
+</head>
+<body>
+
+<!-- ═══════════════ PANTALLA DE INICIO ═══════════════ -->
+<div id="screen-menu" class="screen active">
+  <div class="menu-bg"></div>
+  <div class="menu-content">
+    <div class="menu-title">
+      <span class="title-br">BATTLE</span>
+      <span class="title-royale">ROYALE</span>
+    </div>
+    <div class="menu-subtitle">FPS · 100 JUGADORES · TIEMPO REAL</div>
+    <div class="menu-form">
+      <input id="input-name" type="text" placeholder="INTRODUCE TU NOMBRE" maxlength="20" autocomplete="off"/>
+      <button id="btn-play" class="btn-primary">⚡ JUGAR AHORA</button>
+    </div>
+    <div class="menu-info">
+      <span>Three.js + Socket.io</span>
+      <span>•</span>
+      <span>Multijugador online real</span>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ PANTALLA DE LOBBY ═══════════════ -->
+<div id="screen-lobby" class="screen">
+  <div class="lobby-content">
+    <div class="lobby-title">LOBBY</div>
+    <div id="lobby-players-count" class="lobby-count">1 / 100</div>
+    <div id="lobby-timer-text" class="lobby-timer">Esperando jugadores...</div>
+    <div id="lobby-player-list" class="lobby-list"></div>
+    <div class="lobby-tip">Mueve el ratón para mirear · WASD para moverse · Click para disparar</div>
+  </div>
+</div>
+
+<!-- ═══════════════ CANVAS 3D ═══════════════ -->
+<canvas id="game-canvas"></canvas>
+
+<!-- ═══════════════ HUD EN PARTIDA ═══════════════ -->
+<div id="hud" class="hidden">
+
+  <!-- Crosshair -->
+  <div id="crosshair">
+    <div class="ch-top"></div>
+    <div class="ch-bot"></div>
+    <div class="ch-left"></div>
+    <div class="ch-right"></div>
+    <div class="ch-dot"></div>
+  </div>
+
+  <!-- Hitmarker -->
+  <div id="hitmarker" class="hidden">
+    <div class="hm-tl"></div><div class="hm-tr"></div>
+    <div class="hm-bl"></div><div class="hm-br"></div>
+  </div>
+
+  <!-- Vida y escudo (abajo izquierda) -->
+  <div id="hud-health-area">
+    <div class="stat-row">
+      <span class="stat-icon">🛡</span>
+      <div class="bar-bg shield-bg">
+        <div id="bar-shield" class="bar-fill shield-fill" style="width:0%"></div>
+      </div>
+      <span id="val-shield" class="stat-val">0</span>
+    </div>
+    <div class="stat-row">
+      <span class="stat-icon">❤</span>
+      <div class="bar-bg health-bg">
+        <div id="bar-health" class="bar-fill health-fill" style="width:100%"></div>
+      </div>
+      <span id="val-health" class="stat-val">100</span>
+    </div>
+  </div>
+
+  <!-- Arma y munición (abajo derecha) -->
+  <div id="hud-weapon-area">
+    <div id="hud-weapon-name">Pistola M9</div>
+    <div id="hud-ammo">
+      <span id="hud-ammo-mag" class="ammo-mag">12</span>
+      <span class="ammo-sep">/</span>
+      <span id="hud-ammo-res" class="ammo-res">60</span>
+    </div>
+    <div id="hud-reload-bar" class="reload-bar hidden">
+      <div id="hud-reload-fill" class="reload-fill"></div>
+      <span class="reload-text">RECARGANDO</span>
+    </div>
+    <div id="hud-grenades">🧨 ×<span id="hud-grenade-count">1</span></div>
+  </div>
+
+  <!-- Zona (arriba derecha) -->
+  <div id="hud-zone">
+    <div class="zone-label">ZONA</div>
+    <div id="hud-zone-status" class="zone-status">Esperando...</div>
+    <div id="hud-zone-timer" class="zone-timer">--:--</div>
+    <div class="bar-bg zone-bar-bg">
+      <div id="bar-zone" class="bar-fill zone-fill" style="width:100%"></div>
+    </div>
+  </div>
+
+  <!-- Jugadores vivos (arriba izquierda) -->
+  <div id="hud-players">
+    <div class="players-label">👥 VIVOS</div>
+    <div id="hud-players-count" class="players-count">--</div>
+  </div>
+
+  <!-- Minimap (abajo derecha arriba del arma) -->
+  <canvas id="minimap" width="180" height="180"></canvas>
+
+  <!-- Kill feed (derecha) -->
+  <div id="kill-feed"></div>
+
+  <!-- Daño de zona (flash rojo en bordes) -->
+  <div id="zone-damage-vignette" class="hidden"></div>
+
+  <!-- Indicador de daño recibido -->
+  <div id="damage-indicator"></div>
+
+  <!-- Notificación de kill -->
+  <div id="kill-notification" class="hidden">
+    <span>💀 ELIMINADO: </span>
+    <span id="kill-notif-name"></span>
+  </div>
+
+  <!-- Objetos cercanos para recoger -->
+  <div id="pickup-prompt" class="hidden">
+    <kbd>E</kbd> <span id="pickup-name">Objeto</span>
+  </div>
+
+  <!-- Números de daño flotantes -->
+  <div id="damage-numbers"></div>
+
+</div>
+
+<!-- ═══════════════ PANTALLA ELIMINADO ═══════════════ -->
+<div id="screen-eliminated" class="screen hidden">
+  <div class="elim-content">
+    <div class="elim-title">ELIMINADO</div>
+    <div class="elim-by">Por <span id="elim-killer">?</span></div>
+    <div id="elim-stats" class="elim-stats"></div>
+    <div class="elim-sub">Observando la partida...</div>
+    <button id="btn-spectate" class="btn-secondary">Volver al menú</button>
+  </div>
+</div>
+
+<!-- ═══════════════ PANTALLA FIN ═══════════════ -->
+<div id="screen-end" class="screen hidden">
+  <div class="end-content">
+    <div id="end-title" class="end-title">FIN DE PARTIDA</div>
+    <div id="end-winner" class="end-winner"></div>
+    <div id="end-stats" class="end-stats-list"></div>
+    <button id="btn-menu" class="btn-primary">🏠 MENÚ PRINCIPAL</button>
+  </div>
+</div>
+
+<!-- ═══════════════ SCRIPTS ═══════════════ -->
+<!-- Three.js desde CDN -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<!-- Socket.io cliente -->
+<script src="/socket.io/socket.io.js"></script>
+<!-- Módulos del juego -->
+<script src="js/Audio.js"></script>
+<script src="js/Map.js"></script>
+<script src="js/Weapons.js"></script>
+<script src="js/RemotePlayer.js"></script>
+<script src="js/Network.js"></script>
+<script src="js/HUD.js"></script>
+<script src="js/Game.js"></script>
+<script src="js/main.js"></script>
+
+</body>
+</html>
